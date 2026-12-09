@@ -1,0 +1,171 @@
+.br-report-wrapper {
+  position: relative;
+  display: inline-block;
+  margin-left: 8px;
+}
+
+.br-report-btn {
+  background-color: #e53935;
+  color: #ffffff;
+  border: none;
+  border-radius: 4px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.br-report-btn:hover {
+  background-color: #c62828;
+}
+
+.br-leader-btn {
+  background-color: #1e88e5;
+}
+
+.br-leader-btn:hover {
+  background-color: #1565c0;
+}
+
+.br-report-menu {
+  display: none;
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  background-color: #1e1e24;
+  border: 1px solid #333;
+  border-radius: 4px;
+  min-width: 210px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  z-index: 9999;
+  margin-bottom: 5px;
+  overflow: hidden;
+}
+
+.br-report-menu.show {
+  display: block;
+}
+
+.br-report-item {
+  padding: 8px 12px;
+  color: #e0e0e0;
+  font-size: 13px;
+  cursor: pointer;
+  border-bottom: 1px solid #2b2b33;
+}
+
+.br-report-item:last-child {
+  border-bottom: none;
+}
+
+.br-report-item:hover {
+  background-color: #1e88e5;
+  color: #ffffff;
+}
+
+.br-settings-trigger {
+  background-color: #2b2b35;
+  color: #ffffff;
+  border: 1px solid #444;
+  border-radius: 4px;
+  padding: 5px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-left: 10px;
+  align-self: center;
+}
+
+.br-settings-trigger:hover {
+  background-color: #3d3d4b;
+  border-color: #e53935;
+}
+
+.br-modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  z-index: 99999;
+  align-items: center;
+  justify-content: center;
+}
+
+.br-modal-overlay.show {
+  display: flex;
+}
+
+.br-modal-box {
+  background: #1b1b22;
+  border: 1px solid #333;
+  border-radius: 8px;
+  padding: 20px;
+  width: 360px;
+  color: #f0f0f0;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  font-family: sans-serif;
+}
+
+.br-modal-box h3 {
+  margin: 0 0 15px 0;
+  font-size: 17px;
+  border-bottom: 1px solid #2e2e38;
+  padding-bottom: 10px;
+}
+
+.br-field {
+  margin-bottom: 14px;
+}
+
+.br-field label {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 5px;
+  color: #bbb;
+}
+
+.br-field input[type="text"] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  background: #121217;
+  border: 1px solid #3a3a45;
+  border-radius: 4px;
+  color: #fff;
+  font-size: 14px;
+}
+
+.br-checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.br-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.br-btn-save {
+  background: #2e7d32;
+  color: #fff;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.br-btn-cancel {
+  background: #424242;
+  color: #fff;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 4px;
+  cursor: pointer;
+}

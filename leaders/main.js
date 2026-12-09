@@ -1,0 +1,332 @@
+if (chrome.storage && chrome.storage.local) {
+  chrome.storage.local.get(["br_profile"], (res) => {
+    if (res.br_profile) {
+      window.BR_PROFILE = { ...window.BR_PROFILE, ...res.br_profile };
+    }
+  });
+}
+
+function getDefaultDate() {
+  const now = new Date();
+  const dd = String(now.getDate()).padStart(2, '0');
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const yy = String(now.getFullYear()).slice(-2);
+  return `${dd}.${mm}.${yy}`;
+}
+
+function bbCodeToVisualHtml(bbText) {
+  const sizeMap = {
+    '1': '9px',
+    '2': '10px',
+    '3': '12px',
+    '4': '15px',
+    '5': '18px',
+    '6': '22px',
+    '7': '26px'
+  };
+
+  const applyInlineTags = (str) => {
+    let s = str;
+    s = s.replace(/\[URL=['"]?([^'"\]]+)['"]?\]([\s\S]*?)\[\/URL\]/gi, '<a href="$1" target="_blank" rel="noopener noreferrer">$2</a>');
+    s = s.replace(/\[FONT=([^\]]+)\]([\s\S]*?)\[\/FONT\]/gi, '<span style="font-family: $1;">$2</span>');
+    s = s.replace(/\[SIZE=([^\]]+)\]([\s\S]*?)\[\/SIZE\]/gi, (_, sz, content) => {
+      const px = sizeMap[sz.trim()] || '15px';
+      return `<span style="font-size: ${px};">${content}</span>`;
+    });
+    s = s.replace(/\[COLOR=([^\]]+)\]([\s\S]*?)\[\/COLOR\]/gi, '<span style="color: $1;">$2</span>');
+    s = s.replace(/\[B\]([\s\S]*?)\[\/B\]/gi, '<strong>$1</strong>');
+    s = s.replace(/\[I\]([\s\S]*?)\[\/I\]/gi, '<em>$1</em>');
+    s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+    return s;
+  };
+
+  const centerMatch = bbText.trim().match(/^\[CENTER\]([\s\S]*)\[\/CENTER\]$/i);
+  if (centerMatch) {
+    let inner = centerMatch[1].trim();
+    let fontFamily = '';
+    let fontSizePx = '';
+
+    const outerFont = inner.match(/^\[FONT=([^\]]+)\]([\s\S]*)\[\/FONT\]$/i);
+    if (outerFont) {
+      fontFamily = outerFont[1].trim();
+      inner = outerFont[2].trim();
+    }
+
+    const outerSize = inner.match(/^\[SIZE=([^\]]+)\]([\s\S]*)\[\/SIZE\]$/i);
+    if (outerSize) {
+      fontSizePx = sizeMap[outerSize[1].trim()] || '15px';
+      inner = outerSize[2].trim();
+    }
+
+    return inner
+      .split('\n')
+      .map(line => {
+        let processed = applyInlineTags(line.trim());
+        if (processed) {
+          let styles = [];
+          if (fontFamily) styles.push(`font-family: ${fontFamily};`);
+          if (fontSizePx) styles.push(`font-size: ${fontSizePx};`);
+          if (styles.length > 0) {
+            processed = `<span style="${styles.join(' ')}">${processed}</span>`;
+          }
+        }
+        return `<p style="text-align: center;">${processed || '<br>'}</p>`;
+      })
+      .join('');
+  }
+
+  return bbText
+    .split('\n')
+    .map(line => `<p>${applyInlineTags(line) || '<br>'}</p>`)
+    .join('');
+}
+
+function extractQuotedUsername(form) {
+  const froalaEditor = form.querySelector('.fr-element.fr-view');
+  const textarea = form.querySelector('textarea[name="message"]');
+
+  if (froalaEditor && froalaEditor.offsetParent !== null) {
+    const quoteBlock = froalaEditor.querySelector('blockquote');
+    if (quoteBlock) {
+      const dataQuote = quoteBlock.getAttribute('data-quote');
+      if (dataQuote) return dataQuote.trim();
+
+      const titleEl = quoteBlock.querySelector('.bbCodeBlock-title');
+      if (titleEl) {
+        return titleEl.textContent.replace(/написал\(а\):|said:/gi, '').trim();
+      }
+    }
+    const textMatch = froalaEditor.innerText.match(/\[QUOTE="?([^",\]]+)/i);
+    if (textMatch) return textMatch[1].trim();
+  }
+
+  if (textarea) {
+    const match = textarea.value.match(/\[QUOTE="?([^",\]]+)/i);
+    if (match) return match[1].trim();
+  }
+
+  return "";
+}
+
+function insertTextToEditor(form, bbText, replaceAll = true) {
+  const froalaEditor = form.querySelector('.fr-element.fr-view');
+  const textarea = form.querySelector('textarea[name="message"]');
+
+  if (froalaEditor && froalaEditor.offsetParent !== null) {
+    froalaEditor.focus();
+    const visualHtml = bbCodeToVisualHtml(bbText);
+
+    if (replaceAll) {
+      froalaEditor.innerHTML = visualHtml;
+    } else {
+      froalaEditor.insertAdjacentHTML('beforeend', visualHtml);
+    }
+    froalaEditor.dispatchEvent(new Event('input', { bubbles: true }));
+    froalaEditor.dispatchEvent(new Event('keyup', { bubbles: true }));
+  } else if (textarea) {
+    textarea.focus();
+    if (replaceAll) {
+      textarea.value = bbText;
+    } else {
+      const current = textarea.value.trim();
+      textarea.value = current ? `${current}\n${bbText}` : bbText;
+    }
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+  } else {
+    alert('Кликните сначала внутрь поля ввода, чтобы активировать редактор!');
+  }
+}
+
+function initSettingsUI() {
+  if (document.querySelector('.br-settings-trigger')) return;
+
+  const navContainer = document.querySelector('.p-navgroup--member') || document.querySelector('.p-nav-opposite') || document.querySelector('.p-nav-inner');
+  if (!navContainer) return;
+
+  const triggerBtn = document.createElement('button');
+  triggerBtn.type = 'button';
+  triggerBtn.className = 'br-settings-trigger';
+  triggerBtn.textContent = '⚙ Настройки лидера';
+
+  const overlay = document.createElement('div');
+  overlay.className = 'br-modal-overlay';
+  overlay.innerHTML = `
+    <div class="br-modal-box">
+      <h3>Настройки профиля лидера</h3>
+      <div class="br-field">
+        <label>Ваш Nick-Name:</label>
+        <input type="text" id="br-set-nick" placeholder="Например: Vova_Tyner">
+      </div>
+      <div class="br-field">
+        <label>Организация / Фракция:</label>
+        <input type="text" id="br-set-org" placeholder="Например: МО">
+      </div>
+      <div class="br-field">
+        <label>Название должности:</label>
+        <input type="text" id="br-set-rank" placeholder="Например: Полковник">
+      </div>
+      <label class="br-checkbox-field">
+        <input type="checkbox" id="br-set-power">
+        <span>Силовая организация</span>
+      </label>
+      <div class="br-modal-actions">
+        <button type="button" class="br-btn-cancel" id="br-set-cancel">Отмена</button>
+        <button type="button" class="br-btn-save" id="br-set-save">Сохранить</button>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+  navContainer.prepend(triggerBtn);
+
+  const nickInput = overlay.querySelector('#br-set-nick');
+  const orgInput = overlay.querySelector('#br-set-org');
+  const rankInput = overlay.querySelector('#br-set-rank');
+  const powerCheckbox = overlay.querySelector('#br-set-power');
+
+  triggerBtn.addEventListener('click', () => {
+    nickInput.value = window.BR_PROFILE.nick || '';
+    orgInput.value = window.BR_PROFILE.org || '';
+    rankInput.value = window.BR_PROFILE.rank || '';
+    powerCheckbox.checked = Boolean(window.BR_PROFILE.isPowerOrg);
+    overlay.classList.add('show');
+  });
+
+  overlay.querySelector('#br-set-cancel').addEventListener('click', () => {
+    overlay.classList.remove('show');
+  });
+
+  overlay.querySelector('#br-set-save').addEventListener('click', () => {
+    window.BR_PROFILE = {
+      nick: nickInput.value.trim() || "Vova_Tyner",
+      org: orgInput.value.trim() || "МО",
+      rank: rankInput.value.trim() || "Полковник",
+      isPowerOrg: powerCheckbox.checked
+    };
+
+    if (chrome.storage && chrome.storage.local) {
+      chrome.storage.local.set({ br_profile: window.BR_PROFILE });
+    }
+    overlay.classList.remove('show');
+  });
+}
+
+function initAllButtons() {
+  initSettingsUI();
+
+  const createTopicControls = document.querySelectorAll('.formSubmitRow-controls');
+  createTopicControls.forEach(controls => {
+    if (controls.querySelector('.br-weekly-flag')) return;
+    const form = controls.closest('form');
+    if (!form) return;
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'br-report-wrapper br-weekly-flag';
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'br-report-btn';
+    btn.textContent = 'Еженедельный отчет';
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const finalText = window.buildWeeklyTemplate(window.BR_PROFILE);
+      insertTextToEditor(form, finalText, true);
+    });
+
+    wrapper.appendChild(btn);
+    controls.appendChild(wrapper);
+  });
+
+  const replyControls = document.querySelectorAll('.formButtonGroup-primary');
+  replyControls.forEach(controls => {
+    if (controls.querySelector('.br-reply-flag')) return;
+    const form = controls.closest('form');
+    if (!form) return;
+
+    const repWrapper = document.createElement('div');
+    repWrapper.className = 'br-report-wrapper br-reply-flag';
+
+    const repBtn = document.createElement('button');
+    repBtn.type = 'button';
+    repBtn.className = 'br-report-btn';
+    repBtn.textContent = 'Отчеты ▲';
+
+    const repMenu = document.createElement('div');
+    repMenu.className = 'br-report-menu';
+
+    const dayNames = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"];
+    dayNames.forEach(dayName => {
+      const item = document.createElement('div');
+      item.className = 'br-report-item';
+      item.textContent = dayName;
+
+      item.addEventListener('click', (e) => {
+        e.stopPropagation();
+        repMenu.classList.remove('show');
+        const userDate = prompt(`Введите дату для отчета (${dayName}):`, getDefaultDate());
+        if (userDate === null) return;
+
+        const dailyTemplates = window.buildDailyTemplates(window.BR_PROFILE);
+        const finalText = dailyTemplates[dayName].replace('{DATE}', userDate.trim());
+        insertTextToEditor(form, finalText, true);
+      });
+      repMenu.appendChild(item);
+    });
+
+    repBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.querySelectorAll('.br-report-menu.show').forEach(m => { if (m !== repMenu) m.classList.remove('show'); });
+    repMenu.classList.toggle('show');
+    });
+    repWrapper.appendChild(repBtn);
+    repWrapper.appendChild(repMenu);
+    const leadWrapper = document.createElement('div');
+    leadWrapper.className = 'br-report-wrapper';
+    const leadBtn = document.createElement('button');
+    leadBtn.type = 'button';
+    leadBtn.className = 'br-report-btn br-leader-btn';
+    leadBtn.textContent = 'Заявки ▲';
+    const leadMenu = document.createElement('div');
+    leadMenu.className = 'br-report-menu';
+    const sampleTemplates = window.buildLeaderTemplates("", window.BR_PROFILE);
+    Object.keys(sampleTemplates).forEach(title => {
+    const item = document.createElement('div');
+    item.className = 'br-report-item';
+    item.textContent = title;
+    item.addEventListener('click', (e) => {
+    e.stopPropagation();
+    leadMenu.classList.remove('show');
+    let targetUser = extractQuotedUsername(form);
+    if (!targetUser) {
+    targetUser = prompt('Не найдена цитата. Введите ник форумного аккаунта:');
+    if (targetUser === null) return;
+    }
+    const templates = window.buildLeaderTemplates(targetUser.trim(), window.BR_PROFILE);
+    let finalText = templates[title];
+    if (finalText.includes('{REASON}')) {
+    const reason = prompt('Введите причину отказа:');
+    if (reason === null) return;
+    finalText = finalText.replace('{REASON}', reason.trim());
+    }
+    insertTextToEditor(form, finalText, false);
+    });
+    leadMenu.appendChild(item);
+    });
+    leadBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    document.querySelectorAll('.br-report-menu.show').forEach(m => { if (m !== leadMenu) m.classList.remove('show'); });
+    leadMenu.classList.toggle('show');
+    });
+    leadWrapper.appendChild(leadBtn);
+    leadWrapper.appendChild(leadMenu);
+    controls.appendChild(repWrapper);
+    controls.appendChild(leadWrapper);
+    });
+    }
+    document.addEventListener('click', () => {
+    document.querySelectorAll('.br-report-menu.show').forEach(m => m.classList.remove('show'));
+    });
+    initAllButtons();
+    const observer = new MutationObserver(initAllButtons);
+    observer.observe(document.body, { childList: true, subtree: true });
