@@ -61,8 +61,25 @@
     drawSnow();
   }
 
-  // 3. Подсветка ников и плашек (иконок) ролей в их собственный цвет
-  function glowUsersAndRoles() {
+  // Проверка, является ли цвет ярким и насыщенным (красный, зеленый, салатовый, желтый и т.д.)
+  function isVividColor(rgbString) {
+    const match = rgbString && rgbString.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+    if (!match) return false;
+
+    const r = Number(match[1]);
+    const g = Number(match[2]);
+    const b = Number(match[3]);
+
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const diff = max - min; // Насыщенность (разница между самым ярким и самым тусклым каналом)
+
+    // Яркий цвет: максимальный канал >= 140 и разница с остальными >= 70 (отсекает белый, серый и черный)
+    return max >= 140 && diff >= 70;
+  }
+
+  // 3. Подсветка ников, ролей и ярких цветов (красный, зеленый, салатовый, желтый)
+  function applyGlowEffects() {
     // Подсветка ников
     const usernameElements = document.querySelectorAll('.username, .username span, [class*="username--style"]');
     usernameElements.forEach(el => {
@@ -75,31 +92,42 @@
       }
     });
 
-    // Подсветка плашек / иконок ролей (.userBanner)
-    const roleBanners = document.querySelectorAll('.userBanner');
-    roleBanners.forEach(banner => {
-      if (banner.dataset.brRoleGlowApplied) return;
+    // Подсветка плашек / иконок ролей (.userBanner) и префиксов тем (.label)
+    const badges = document.querySelectorAll('.userBanner, .label');
+    badges.forEach(badge => {
+      if (badge.dataset.brRoleGlowApplied) return;
 
-      const styles = window.getComputedStyle(banner);
+      const styles = window.getComputedStyle(badge);
       const bgColor = styles.backgroundColor;
       const borderColor = styles.borderColor;
       const textColor = styles.color;
 
-      // Определяем основной цвет плашки: берем фон, если он не прозрачный, иначе цвет рамки или текста
       let glowColor = bgColor;
       if (!glowColor || glowColor === 'rgba(0, 0, 0, 0)' || glowColor === 'transparent') {
         glowColor = (borderColor && borderColor !== 'rgba(0, 0, 0, 0)') ? borderColor : textColor;
       }
 
       if (glowColor && glowColor !== 'rgba(0, 0, 0, 0)') {
-        banner.style.boxShadow = `0 0 8px ${glowColor}, 0 0 14px ${glowColor}`;
-        banner.style.textShadow = `0 0 6px ${textColor}`;
-        banner.dataset.brRoleGlowApplied = 'true';
+        badge.style.boxShadow = `0 0 8px ${glowColor}, 0 0 14px ${glowColor}`;
+        badge.style.textShadow = `0 0 6px ${textColor}`;
+        badge.dataset.brRoleGlowApplied = 'true';
+      }
+    });
+
+    // Подсветка любого яркого цветного текста (красный, зеленый, салатовый, желтый в вердиктах и темах)
+    const coloredTexts = document.querySelectorAll('.bbWrapper span[style*="color"], .bbWrapper font[color], .fr-view span[style*="color"]');
+    coloredTexts.forEach(el => {
+      if (el.dataset.brTextGlowApplied) return;
+
+      const computedColor = window.getComputedStyle(el).color;
+      if (isVividColor(computedColor)) {
+        el.style.textShadow = `0 0 8px ${computedColor}, 0 0 15px ${computedColor}`;
+        el.dataset.brTextGlowApplied = 'true';
       }
     });
   }
 
-  glowUsersAndRoles();
-  const observer = new MutationObserver(glowUsersAndRoles);
+  applyGlowEffects();
+  const observer = new MutationObserver(applyGlowEffects);
   observer.observe(document.body, { childList: true, subtree: true });
 })();
