@@ -10,13 +10,13 @@ window.buildDailyTemplates = function(profile) {
 4. Дата:{DATE}`;
 
   return {
-    "Понедельник": makeDay("https://github.io"),
-    "Вторник": makeDay("https://github.io"),
-    "Среда": makeDay("https://github.io"),
-    "Четверг": makeDay("https://github.io"),
-    "Пятница": makeDay("https://github.io"),
-    "Суббота": makeDay("https://github.io"),
-    "Воскресенье": makeDay("https://github.io")
+    "Понедельник": makeDay("https://wibd4.github.io/Normalda/src/week/Monday.html"),
+    "Вторник": makeDay("https://wibd4.github.io/Normalda/src/week/Tuesday.html"),
+    "Среда": makeDay("https://wibd4.github.io/Normalda/src/week/Wednesday.html"),
+    "Четверг": makeDay("https://wibd4.github.io/Normalda/src/week/Thursday.html"),
+    "Пятница": makeDay("https://wibd4.github.io/Normalda/src/week/Friday.html"),
+    "Суббота": makeDay("https://wibd4.github.io/Normalda/src/week/Saturday.html"),
+    "Воскресенье": makeDay("https://wibd4.github.io/Normalda/src/week/Sunday.html")
   };
 };
 
@@ -29,19 +29,19 @@ window.buildWeeklyTemplate = function(profile) {
 2) Лидером какой фракции вы являетесь:${org}
 3) Доказательства+описание работы
 [B]Понедельник[/B]
-*[URL='https://github.io']тык[/URL]*
+*[URL='https://wibd4.github.io/Normalda/src/week/Monday.html']тык[/URL]*
 [B]Вторник[/B]
-*[URL='https://github.io']тык[/URL]*
+*[URL='https://wibd4.github.io/Normalda/src/week/Tuesday.html']тык[/URL]*
 [B]Среда[/B]
-*[URL='https://github.io']тык[/URL]*
+*[URL='https://wibd4.github.io/Normalda/src/week/Wednesday.html']тык[/URL]*
 [B]Четверг[/B]
-*[URL='https://github.io']тык[/URL]*
+*[URL='https://wibd4.github.io/Normalda/src/week/Thursday.html']тык[/URL]*
 [B]Пятница[/B]
-*[URL='https://github.io']тык[/URL]*
+*[URL='https://wibd4.github.io/Normalda/src/week/Friday.html']тык[/URL]*
 [B]Суббота[/B]
-*[URL='https://github.io']тык[/URL]*
+*[URL='https://wibd4.github.io/Normalda/src/week/Saturday.html']тык[/URL]*
 [B]Воскресенье[/B]
-*[URL='https://github.io']тык[/URL]*
+*[URL='https://wibd4.github.io/Normalda/src/week/Sunday.html']тык[/URL]*
 4) На сколько вы оцениваете свою работу за эту неделю от 0-10?:10
 5) Какие плюсы и минусы вы заметили во фракции?:Все стабильно
 6) Средний онлайн во фракции:2 страницы[/SIZE][/FONT][/CENTER]`;
