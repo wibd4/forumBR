@@ -81,31 +81,61 @@ function bbCodeToVisualHtml(bbText) {
     .join('');
 }
 
-function extractQuotedUsername(form) {
+function extractQuotedUser(form) {
   const froalaEditor = form.querySelector('.fr-element.fr-view');
   const textarea = form.querySelector('textarea[name="message"]');
 
   if (froalaEditor && froalaEditor.offsetParent !== null) {
     const quoteBlock = froalaEditor.querySelector('blockquote');
     if (quoteBlock) {
-      const dataQuote = quoteBlock.getAttribute('data-quote');
-      if (dataQuote) return dataQuote.trim();
-
-      const titleEl = quoteBlock.querySelector('.bbCodeBlock-title');
-      if (titleEl) {
-        return titleEl.textContent.replace(/написал\(а\):|said:/gi, '').trim();
+      let name = quoteBlock.getAttribute('data-quote') || '';
+      if (!name) {
+        const titleEl = quoteBlock.querySelector('.bbCodeBlock-title');
+        if (titleEl) {
+          name = titleEl.textContent.replace(/написал\(а\):|said:/gi, '').trim();
+        }
       }
+
+      let id = '';
+      const dataAttrs = quoteBlock.getAttribute('data-attributes') || '';
+      const attrMatch = dataAttrs.match(/member:\s*(\d+)/i);
+      if (attrMatch) {
+        id = attrMatch[1];
+      } else {
+        const sourceLink = quoteBlock.querySelector('a[href*="/members/"]');
+        if (sourceLink) {
+          const hrefMatch = sourceLink.getAttribute('href').match(/\/members\/(?:[^\/]+\.)?(\d+)/i);
+          if (hrefMatch) id = hrefMatch[1];
+        }
+      }
+
+      if (name) return { name: name.trim(), id };
     }
-    const textMatch = froalaEditor.innerText.match(/\[QUOTE="?([^",\]]+)/i);
-    if (textMatch) return textMatch[1].trim();
+
+    const rawText = froalaEditor.innerText;
+    const rawNameMatch = rawText.match(/\[QUOTE="?([^",\]]+)/i);
+    const rawIdMatch = rawText.match(/\[QUOTE=[^\]]*member:\s*(\d+)/i);
+    if (rawNameMatch) {
+      return {
+        name: rawNameMatch[1].trim(),
+        id: rawIdMatch ? rawIdMatch[1] : ''
+      };
+    }
   }
 
   if (textarea) {
-    const match = textarea.value.match(/\[QUOTE="?([^",\]]+)/i);
-    if (match) return match[1].trim();
+    const val = textarea.value;
+    const nameMatch = val.match(/\[QUOTE="?([^",\]]+)/i);
+    const idMatch = val.match(/\[QUOTE=[^\]]*member:\s*(\d+)/i);
+    if (nameMatch) {
+      return {
+        name: nameMatch[1].trim(),
+        id: idMatch ? idMatch[1] : ''
+      };
+    }
   }
 
-  return "";
+  return null;
 }
 
 function insertTextToEditor(form, bbText, replaceAll = true) {
@@ -167,7 +197,7 @@ function initSettingsUI() {
       </div>
       <label class="br-checkbox-field">
         <input type="checkbox" id="br-set-power">
-        <span>Силовая организация</span>
+        <span>Силовая организация («Здравия желаю»)</span>
       </label>
       <div class="br-modal-actions">
         <button type="button" class="br-btn-cancel" id="br-set-cancel">Отмена</button>
@@ -214,6 +244,7 @@ function initSettingsUI() {
 function initAllButtons() {
   initSettingsUI();
 
+  // 1. В СОЗДАНИИ ТЕМЫ: Еженедельный отчет
   const createTopicControls = document.querySelectorAll('.formSubmitRow-controls');
   createTopicControls.forEach(controls => {
     if (controls.querySelector('.br-weekly-flag')) return;
@@ -238,12 +269,14 @@ function initAllButtons() {
     controls.appendChild(wrapper);
   });
 
+  // 2. В ОТВЕТАХ В ТЕМЕ: "Отчеты ▲" и "Заявки ▲"
   const replyControls = document.querySelectorAll('.formButtonGroup-primary');
   replyControls.forEach(controls => {
     if (controls.querySelector('.br-reply-flag')) return;
     const form = controls.closest('form');
     if (!form) return;
 
+    // Кнопка "Отчеты ▲"
     const repWrapper = document.createElement('div');
     repWrapper.className = 'br-report-wrapper br-reply-flag';
 
@@ -258,75 +291,78 @@ function initAllButtons() {
     const dayNames = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"];
     dayNames.forEach(dayName => {
       const item = document.createElement('div');
-      item.className = 'br-report-item';
-      item.textContent = dayName;
-
-      item.addEventListener('click', (e) => {
-        e.stopPropagation();
-        repMenu.classList.remove('show');
-        const userDate = prompt(`Введите дату для отчета (${dayName}):`, getDefaultDate());
-        if (userDate === null) return;
-
-        const dailyTemplates = window.buildDailyTemplates(window.BR_PROFILE);
-        const finalText = dailyTemplates[dayName].replace('{DATE}', userDate.trim());
-        insertTextToEditor(form, finalText, true);
-      });
-      repMenu.appendChild(item);
-    });
-
-    repBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      document.querySelectorAll('.br-report-menu.show').forEach(m => { if (m !== repMenu) m.classList.remove('show'); });
-    repMenu.classList.toggle('show');
-    });
-    repWrapper.appendChild(repBtn);
-    repWrapper.appendChild(repMenu);
-    const leadWrapper = document.createElement('div');
-    leadWrapper.className = 'br-report-wrapper';
-    const leadBtn = document.createElement('button');
-    leadBtn.type = 'button';
-    leadBtn.className = 'br-report-btn br-leader-btn';
-    leadBtn.textContent = 'Заявки ▲';
-    const leadMenu = document.createElement('div');
-    leadMenu.className = 'br-report-menu';
-    const sampleTemplates = window.buildLeaderTemplates("", window.BR_PROFILE);
-    Object.keys(sampleTemplates).forEach(title => {
-    const item = document.createElement('div');
-    item.className = 'br-report-item';
-    item.textContent = title;
-    item.addEventListener('click', (e) => {
-    e.stopPropagation();
-    leadMenu.classList.remove('show');
-    let targetUser = extractQuotedUsername(form);
-    if (!targetUser) {
-    targetUser = prompt('Не найдена цитата. Введите ник форумного аккаунта:');
-    if (targetUser === null) return;
-    }
-    const templates = window.buildLeaderTemplates(targetUser.trim(), window.BR_PROFILE);
-    let finalText = templates[title];
-    if (finalText.includes('{REASON}')) {
-    const reason = prompt('Введите причину отказа:');
-    if (reason === null) return;
-    finalText = finalText.replace('{REASON}', reason.trim());
-    }
-    insertTextToEditor(form, finalText, false);
-    });
-    leadMenu.appendChild(item);
-    });
-    leadBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    document.querySelectorAll('.br-report-menu.show').forEach(m => { if (m !== leadMenu) m.classList.remove('show'); });
-    leadMenu.classList.toggle('show');
-    });
-    leadWrapper.appendChild(leadBtn);
-    leadWrapper.appendChild(leadMenu);
-    controls.appendChild(repWrapper);
-    controls.appendChild(leadWrapper);
-    });
-    }
-    document.addEventListener('click', () => {
-    document.querySelectorAll('.br-report-menu.show').forEach(m => m.classList.remove('show'));
-    });
-    initAllButtons();
-    const observer = new MutationObserver(initAllButtons);
-    observer.observe(document.body, { childList: true, subtree: true });
+item.className = 'br-report-item';
+item.textContent = dayName;
+item.addEventListener('click', (e) => {
+e.stopPropagation();
+repMenu.classList.remove('show');
+const userDate = prompt(`Введите дату для отчета (${dayName}):`, getDefaultDate());
+if (userDate === null) return;
+const dailyTemplates = window.buildDailyTemplates(window.BR_PROFILE);
+const finalText = dailyTemplates[dayName].replace('{DATE}', userDate.trim());
+insertTextToEditor(form, finalText, true);
+});
+repMenu.appendChild(item);
+});
+repBtn.addEventListener('click', (e) => {
+e.stopPropagation();
+document.querySelectorAll('.br-report-menu.show').forEach(m => {
+if (m !== repMenu) m.classList.remove('show');
+});
+repMenu.classList.toggle('show');
+});
+repWrapper.appendChild(repBtn);
+repWrapper.appendChild(repMenu);
+// Кнопка "Заявки ▲"
+const leadWrapper = document.createElement('div');
+leadWrapper.className = 'br-report-wrapper';
+const leadBtn = document.createElement('button');
+leadBtn.type = 'button';
+leadBtn.className = 'br-report-btn br-leader-btn';
+leadBtn.textContent = 'Заявки ▲';
+const leadMenu = document.createElement('div');
+leadMenu.className = 'br-report-menu';
+const sampleTemplates = window.buildLeaderTemplates({ name: "", id: "" }, window.BR_PROFILE);
+Object.keys(sampleTemplates).forEach(title => {
+const item = document.createElement('div');
+item.className = 'br-report-item';
+item.textContent = title;
+item.addEventListener('click', (e) => {
+e.stopPropagation();
+leadMenu.classList.remove('show');
+let targetUser = extractQuotedUser(form);
+if (!targetUser) {
+const manualName = prompt('Не найдена цитата. Введите ник форумного аккаунта:');
+if (manualName === null) return;
+targetUser = { name: manualName.trim(), id: '' };
+}
+const templates = window.buildLeaderTemplates(targetUser, window.BR_PROFILE);
+let finalText = templates[title];
+if (finalText.includes('{REASON}')) {
+const reason = prompt('Введите причину отказа:');
+if (reason === null) return;
+finalText = finalText.replace('{REASON}', reason.trim());
+}
+insertTextToEditor(form, finalText, false);
+});
+leadMenu.appendChild(item);
+});
+leadBtn.addEventListener('click', (e) => {
+e.stopPropagation();
+document.querySelectorAll('.br-report-menu.show').forEach(m => {
+if (m !== leadMenu) m.classList.remove('show');
+});
+leadMenu.classList.toggle('show');
+});
+leadWrapper.appendChild(leadBtn);
+leadWrapper.appendChild(leadMenu);
+controls.appendChild(repWrapper);
+controls.appendChild(leadWrapper);
+});
+}
+document.addEventListener('click', () => {
+document.querySelectorAll('.br-report-menu.show').forEach(m => m.classList.remove('show'));
+});
+initAllButtons();
+const observer = new MutationObserver(initAllButtons);
+observer.observe(document.body, { childList: true, subtree: true });
