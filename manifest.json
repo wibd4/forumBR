@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Black Russia by Tyner",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Для форумной работы лидеров",
   "permissions": ["storage"],
   "content_scripts": [
@@ -10,10 +10,10 @@
         "https://forum.blackrussia.online/*"
       ],
       "css": [
-        "style.css"
+        "style-newyear.css"
       ],
       "js": [
-        "leaders/reports.js", "leaders/leader.js", "leaders/main.js"
+        "leaders/reports.js", "leaders/leader.js", "leaders/main.js", "newyear.js"
       ],
       "run_at": "document_end"
     }

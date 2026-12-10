@@ -1,4 +1,4 @@
-if (chrome.storage && chrome.storage.local) {
+if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
   chrome.storage.local.get(["br_profile"], (res) => {
     if (res.br_profile) {
       window.BR_PROFILE = { ...window.BR_PROFILE, ...res.br_profile };
@@ -167,18 +167,13 @@ function insertTextToEditor(form, bbText, replaceAll = true) {
   }
 }
 
-function initSettingsUI() {
-  if (document.querySelector('.br-settings-trigger')) return;
+// Создаем модальное окно один раз в body
+function ensureSettingsModal() {
+  let overlay = document.getElementById('br-settings-modal');
+  if (overlay) return overlay;
 
-  const navContainer = document.querySelector('.p-navgroup--member') || document.querySelector('.p-nav-opposite') || document.querySelector('.p-nav-inner');
-  if (!navContainer) return;
-
-  const triggerBtn = document.createElement('button');
-  triggerBtn.type = 'button';
-  triggerBtn.className = 'br-settings-trigger';
-  triggerBtn.textContent = '⚙ Настройки лидера';
-
-  const overlay = document.createElement('div');
+  overlay = document.createElement('div');
+  overlay.id = 'br-settings-modal';
   overlay.className = 'br-modal-overlay';
   overlay.innerHTML = `
     <div class="br-modal-box">
@@ -207,39 +202,78 @@ function initSettingsUI() {
   `;
 
   document.body.appendChild(overlay);
-  navContainer.prepend(triggerBtn);
-
-  const nickInput = overlay.querySelector('#br-set-nick');
-  const orgInput = overlay.querySelector('#br-set-org');
-  const rankInput = overlay.querySelector('#br-set-rank');
-  const powerCheckbox = overlay.querySelector('#br-set-power');
-
-  triggerBtn.addEventListener('click', () => {
-    nickInput.value = window.BR_PROFILE.nick || '';
-    orgInput.value = window.BR_PROFILE.org || '';
-    rankInput.value = window.BR_PROFILE.rank || '';
-    powerCheckbox.checked = Boolean(window.BR_PROFILE.isPowerOrg);
-    overlay.classList.add('show');
-  });
-
-  overlay.querySelector('#br-set-cancel').addEventListener('click', () => {
-    overlay.classList.remove('show');
-  });
-
-  overlay.querySelector('#br-set-save').addEventListener('click', () => {
-    window.BR_PROFILE = {
-      nick: nickInput.value.trim() || "Vova_Tyner",
-      org: orgInput.value.trim() || "МО",
-      rank: rankInput.value.trim() || "Полковник",
-      isPowerOrg: powerCheckbox.checked
-    };
-
-    if (chrome.storage && chrome.storage.local) {
-      chrome.storage.local.set({ br_profile: window.BR_PROFILE });
-    }
-    overlay.classList.remove('show');
-  });
+  return overlay;
 }
+
+function openSettingsModal() {
+  const overlay = ensureSettingsModal();
+  const profile = window.BR_PROFILE || { nick: "Vova_Tyner", org: "МО", rank: "Полковник", isPowerOrg: true };
+
+  overlay.querySelector('#br-set-nick').value = profile.nick || '';
+  overlay.querySelector('#br-set-org').value = profile.org || '';
+  overlay.querySelector('#br-set-rank').value = profile.rank || '';
+  overlay.querySelector('#br-set-power').checked = Boolean(profile.isPowerOrg);
+  overlay.classList.add('show');
+}
+
+function initSettingsUI() {
+  ensureSettingsModal();
+
+  if (document.querySelector('.br-settings-trigger')) return;
+
+  const navContainer =
+    document.querySelector('.p-nav-opposite') ||
+    document.querySelector('.p-navgroup--member') ||
+    document.querySelector('.p-nav-inner');
+
+  if (!navContainer) return;
+
+  const triggerBtn = document.createElement('button');
+  triggerBtn.type = 'button';
+  triggerBtn.className = 'br-settings-trigger';
+  triggerBtn.innerHTML = '<span>⚙</span><span>Профиль лидера</span>';
+
+  navContainer.prepend(triggerBtn);
+}
+
+// Единый надежный обработчик кликов по кнопкам настроек (работает всегда)
+document.addEventListener('click', (e) => {
+  // Клик по кнопке "Профиль лидера"
+  if (e.target.closest('.br-settings-trigger')) {
+    e.preventDefault();
+    e.stopPropagation();
+    openSettingsModal();
+    return;
+  }
+
+  // Клик по кнопке "Отмена" или по темному фону вокруг окна
+  const overlay = document.getElementById('br-settings-modal');
+  if (overlay && overlay.classList.contains('show')) {
+    if (e.target.closest('#br-set-cancel') || e.target === overlay) {
+      overlay.classList.remove('show');
+      return;
+    }
+
+    // Клик по кнопке "Сохранить"
+    if (e.target.closest('#br-set-save')) {
+      const nick = overlay.querySelector('#br-set-nick').value.trim() || "Vova_Tyner";
+      const org = overlay.querySelector('#br-set-org').value.trim() || "МО";
+      const rank = overlay.querySelector('#br-set-rank').value.trim() || "Полковник";
+      const isPowerOrg = overlay.querySelector('#br-set-power').checked;
+
+      window.BR_PROFILE = { nick, org, rank, isPowerOrg };
+
+      if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+        chrome.storage.local.set({ br_profile: window.BR_PROFILE });
+      }
+      overlay.classList.remove('show');
+      return;
+    }
+  }
+
+  // Закрытие выпадающих меню при клике мимо
+  document.querySelectorAll('.br-report-menu.show').forEach(m => m.classList.remove('show'));
+});
 
 function initAllButtons() {
   initSettingsUI();
@@ -259,44 +293,39 @@ function initAllButtons() {
     btn.className = 'br-report-btn';
     btn.textContent = 'Еженедельный отчет';
 
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const finalText = window.buildWeeklyTemplate(window.BR_PROFILE);
-      insertTextToEditor(form, finalText, true);
-    });
-
-    wrapper.appendChild(btn);
-    controls.appendChild(wrapper);
-  });
-
-  // 2. В ОТВЕТАХ В ТЕМЕ: "Отчеты ▲" и "Заявки ▲"
-  const replyControls = document.querySelectorAll('.formButtonGroup-primary');
-  replyControls.forEach(controls => {
-    if (controls.querySelector('.br-reply-flag')) return;
-    const form = controls.closest('form');
-    if (!form) return;
-
-    // Кнопка "Отчеты ▲"
-    const repWrapper = document.createElement('div');
-    repWrapper.className = 'br-report-wrapper br-reply-flag';
-
-    const repBtn = document.createElement('button');
-    repBtn.type = 'button';
-    repBtn.className = 'br-report-btn';
-    repBtn.textContent = 'Отчеты ▲';
-
-    const repMenu = document.createElement('div');
-    repMenu.className = 'br-report-menu';
-
-    const dayNames = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"];
-    dayNames.forEach(dayName => {
-      const item = document.createElement('div');
+btn.addEventListener('click', (e) => {
+e.stopPropagation();
+const finalText = window.buildWeeklyTemplate(window.BR_PROFILE);
+insertTextToEditor(form, finalText, true);
+});
+wrapper.appendChild(btn);
+controls.appendChild(wrapper);
+});
+// 2. В ОТВЕТАХ В ТЕМЕ: "Отчеты ▲" и "Заявки ▲"
+const replyControls = document.querySelectorAll('.formButtonGroup-primary');
+replyControls.forEach(controls => {
+if (controls.querySelector('.br-reply-flag')) return;
+const form = controls.closest('form');
+if (!form) return;
+// Кнопка "Отчеты ▲"
+const repWrapper = document.createElement('div');
+repWrapper.className = 'br-report-wrapper br-reply-flag';
+const repBtn = document.createElement('button');
+repBtn.type = 'button';
+repBtn.className = 'br-report-btn';
+repBtn.textContent = 'Отчеты ▲';
+const repMenu = document.createElement('div');
+repMenu.className = 'br-report-menu';
+const dayNames = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"];
+dayNames.forEach(dayName => {
+const item = document.createElement('div');
 item.className = 'br-report-item';
 item.textContent = dayName;
 item.addEventListener('click', (e) => {
 e.stopPropagation();
 repMenu.classList.remove('show');
-const userDate = prompt(`Введите дату для отчета (${dayName}):`, getDefaultDate());
+const userDate = prompt('Введите дату для отчета (' + dayName + '):', getDefaultDate());
+
 if (userDate === null) return;
 const dailyTemplates = window.buildDailyTemplates(window.BR_PROFILE);
 const finalText = dailyTemplates[dayName].replace('{DATE}', userDate.trim());
@@ -360,9 +389,6 @@ controls.appendChild(repWrapper);
 controls.appendChild(leadWrapper);
 });
 }
-document.addEventListener('click', () => {
-document.querySelectorAll('.br-report-menu.show').forEach(m => m.classList.remove('show'));
-});
 initAllButtons();
 const observer = new MutationObserver(initAllButtons);
 observer.observe(document.body, { childList: true, subtree: true });
