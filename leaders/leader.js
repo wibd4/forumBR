@@ -2,11 +2,11 @@ window.BR_PROFILE = {
   nick: "Vova_Tyner",
   org: "МО",
   rank: "Полковник",
-  isPowerOrg: true // true = Здравия желаю, false = Здравствуйте
+  isPowerOrg: true // true = Здравия Желаю, false = Здравствуйте
 };
 
 window.buildLeaderTemplates = function(targetData, profile) {
-  const greeting = profile.isPowerOrg ? "Здравия желаю" : "Здравствуйте";
+  const greeting = profile.isPowerOrg ? "Здравия Желаю" : "Здравствуйте";
 
   const name = typeof targetData === "string"
     ? targetData
@@ -15,6 +15,7 @@ window.buildLeaderTemplates = function(targetData, profile) {
     ? targetData.id
     : "";
 
+  // Кликабельная ссылка на форумный профиль
   const user = memberId
     ? `[URL='https://blackrussia.online{memberId}/']${name}[/URL]`
     : name;
@@ -22,28 +23,30 @@ window.buildLeaderTemplates = function(targetData, profile) {
   const signature = `${profile.rank} ${profile.org} ${profile.nick}`.replace(/\s+/g, ' ').trim();
 
   return {
-    "Одобрено": `[CENTER][FONT=georgia][SIZE=5]${greeting} уважаемый ${user}.\n
-Рассмотрев ваше заявление/жалобу выношу вердикт: [/SIZE][COLOR=rgb(0, 255, 0)][SIZE=5]Одобрено[/SIZE][/COLOR]
-[SIZE=4]С уважением ${signature}[/SIZE][/FONT][/CENTER]`,
+    "Одобрено": `[CENTER]${greeting}, уважаемый ${user}, проверив ваш рапорт выношу вердикт:
+[FONT=times new roman][COLOR=rgb(0, 255, 0)]Одобрено[/COLOR]
+[COLOR=rgb(255, 0, 255)]С Уважением[/COLOR] [COLOR=rgb(0, 255, 255)], ${signature}[/COLOR][/FONT][/CENTER]`,
 
-    "На рассмотрении": `[CENTER][FONT=georgia][SIZE=5]${greeting} уважаемый ${user}.\n
-Ваше заявление/жалоба находится [/SIZE][COLOR=rgb(255, 165, 0)][SIZE=5]На рассмотрении[/SIZE][/COLOR][SIZE=5].
-Ожидайте окончательного вердикта.[/SIZE]\n
-[SIZE=4]С уважением ${signature}[/SIZE][/FONT][/CENTER]`,
+    "На рассмотрении": `[CENTER]${greeting}, уважаемый ${user}, проверив ваш рапорт выношу вердикт:
+[FONT=times new roman][COLOR=rgb(255, 165, 0)]На рассмотрении[/COLOR]
+[COLOR=rgb(255, 0, 255)]С Уважением[/COLOR] [COLOR=rgb(0, 255, 255)], ${signature}[/COLOR][/FONT][/CENTER]`,
 
-    "Отказано (своя причина)": `[CENTER][FONT=georgia][SIZE=5]${greeting} уважаемый ${user}.\n
-Рассмотрев ваше заявление/жалобу выношу вердикт: [/SIZE][COLOR=rgb(255, 0, 0)][SIZE=5]Отказано[/SIZE][/COLOR]
-[COLOR=rgb(255, 255, 255)][SIZE=5]Причина: {REASON}.[/SIZE][/COLOR]\n
-[SIZE=4]С уважением ${signature}[/SIZE][/FONT][/CENTER]`,
+    "Отказано (своя причина)": `[CENTER]${greeting}, уважаемый ${user}, проверив ваш рапорт выношу вердикт:
+[COLOR=rgb(255, 0, 0)][FONT=times new roman]Отказано
+Причина: {REASON}
+[/FONT][/COLOR]
+[FONT=times new roman][COLOR=rgb(255, 0, 255)]С Уважением[/COLOR] , [COLOR=rgb(0, 255, 255)]${signature}[/COLOR][/FONT][/CENTER]`,
 
-    "Отказано (нет /time)": `[CENTER][FONT=georgia][SIZE=5]${greeting} уважаемый ${user}.\n
-Рассмотрев ваше заявление/жалобу выношу вердикт: [/SIZE][COLOR=rgb(255, 0, 0)][SIZE=5]Отказано[/SIZE][/COLOR]
-[COLOR=rgb(255, 255, 255)][SIZE=5]Причина: На скриншотах отсутствует /time.[/SIZE][/COLOR]\n
-[SIZE=4]С уважением ${signature}[/SIZE][/FONT][/CENTER]`,
+    "Отказано (нет /time)": `[CENTER]${greeting}, уважаемый ${user}, проверив ваш рапорт выношу вердикт:
+[COLOR=rgb(255, 0, 0)][FONT=times new roman]Отказано
+Причина: На скриншотах отсутствует /time
+[/FONT][/COLOR]
+[FONT=times new roman][COLOR=rgb(255, 0, 255)]С Уважением[/COLOR] , [COLOR=rgb(0, 255, 255)]${signature}[/COLOR][/FONT][/CENTER]`,
 
-    "Отказано (не по форме)": `[CENTER][FONT=georgia][SIZE=5]${greeting} уважаемый ${user}.\n
-Рассмотрев ваше заявление/жалобу выношу вердикт: [/SIZE][COLOR=rgb(255, 0, 0)][SIZE=5]Отказано[/SIZE][/COLOR]
-[COLOR=rgb(255, 255, 255)][SIZE=5]Причина: Заявление составлено не по форме.[/SIZE][/COLOR]\n
-[SIZE=4]С уважением ${signature}[/SIZE][/FONT][/CENTER]`
+    "Отказано (не по форме)": `[CENTER]${greeting}, уважаемый ${user}, проверив ваш рапорт выношу вердикт:
+[COLOR=rgb(255, 0, 0)][FONT=times new roman]Отказано
+Причина: Рапорт составлен не по форме
+[/FONT][/COLOR]
+[FONT=times new roman][COLOR=rgb(255, 0, 255)]С Уважением[/COLOR] , [COLOR=rgb(0, 255, 255)]${signature}[/COLOR][/FONT][/CENTER]`
   };
 };
