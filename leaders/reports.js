@@ -29,19 +29,19 @@ window.buildWeeklyTemplate = function(profile) {
 2) Лидером какой фракции вы являетесь:${org}
 3) Доказательства+описание работы
 [B]Понедельник[/B]
-*[URL='https://wibd4.github.io/Normalda/src/week/Monday.html']тык[/URL]*
+*[URL='https://wibd4.github.io/Normalda/index.html#monday']тык[/URL]*
 [B]Вторник[/B]
-*[URL='https://wibd4.github.io/Normalda/src/week/Tuesday.html']тык[/URL]*
+*[URL='https://wibd4.github.io/Normalda/index.html#tuesday']тык[/URL]*
 [B]Среда[/B]
-*[URL='https://wibd4.github.io/Normalda/src/week/Wednesday.html']тык[/URL]*
+*[URL='https://wibd4.github.io/Normalda/index.html#wednesday']тык[/URL]*
 [B]Четверг[/B]
-*[URL='https://wibd4.github.io/Normalda/src/week/Thursday.html']тык[/URL]*
+*[URL='https://wibd4.github.io/Normalda/index.html#thursday']тык[/URL]*
 [B]Пятница[/B]
-*[URL='https://wibd4.github.io/Normalda/src/week/Friday.html']тык[/URL]*
+*[URL='https://wibd4.github.io/Normalda/index.html#friday']тык[/URL]*
 [B]Суббота[/B]
-*[URL='https://wibd4.github.io/Normalda/src/week/Saturday.html']тык[/URL]*
+*[URL='https://wibd4.github.io/Normalda/index.html#saturday']тык[/URL]*
 [B]Воскресенье[/B]
-*[URL='https://wibd4.github.io/Normalda/src/week/Sunday.html']тык[/URL]*
+*[URL='https://wibd4.github.io/Normalda/index.html#sunday']тык[/URL]*
 4) На сколько вы оцениваете свою работу за эту неделю от 0-10?:10
 5) Какие плюсы и минусы вы заметили во фракции?:Все стабильно
 6) Средний онлайн во фракции:2 страницы[/SIZE][/FONT][/CENTER]`;
